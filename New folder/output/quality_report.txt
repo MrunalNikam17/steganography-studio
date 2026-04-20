@@ -1,0 +1,16 @@
+══════════════════════════════════════════════════════════════
+  STEGANOGRAPHY QUALITY COMPARISON REPORT
+  Original image : cover.png
+══════════════════════════════════════════════════════════════
+  Method                  PSNR (dB)          MSE       SSIM Quality
+──────────────────────────────────────────────────────────────
+  LSB (1-bit)                 78.12       0.0010     1.0000  Excellent (imperceptible)
+  DCT                         54.20       0.2472     0.9999  Excellent (imperceptible)
+──────────────────────────────────────────────────────────────
+
+  Metric interpretation:
+  PSNR > 40 dB   → Excellent (imperceptible to human eye)
+  PSNR 30–40 dB  → Good (minor artifacts)
+  PSNR < 30 dB   → Visible degradation
+  SSIM → 1.0     → Structurally identical
+══════════════════════════════════════════════════════════════

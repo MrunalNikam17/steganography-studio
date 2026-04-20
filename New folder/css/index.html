@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Steganography Studio</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header>
+    <div class="container header-inner">
+        <div class="brand">
+            <div class="brand-icon">🔐</div>
+            <div class="brand-text">
+                <h1>Steganography Studio</h1>
+                <span>Hide · Extract · Analyze</span>
+            </div>
+        </div>
+        <nav>
+            <button class="tab-btn active" data-tab="encode">🔒 Encode</button>
+            <button class="tab-btn" data-tab="decode">🔓 Decode</button>
+            <button class="tab-btn" data-tab="analyze">📊 Analyze</button>
+            <button class="tab-btn" data-tab="steganalysis">🔬 Detect</button>
+            <button class="tab-btn" data-tab="about">ℹ️ About</button>
+        </nav>
+    </div>
+</header>
+
+<main class="container">
+
+    <!-- ===== ENCODE TAB ===== -->
+    <div class="tab-panel active" id="tab-encode">
+        <div class="three-col">
+
+            <!-- Cover Image -->
+            <div class="card">
+                <div class="card-title">
+                    <span class="card-icon">🖼️</span> Cover Image
+                </div>
+                <div class="upload-zone" id="cover-upload-zone">
+                    <div class="upload-icon">📂</div>
+                    <p>Drop image here or <span class="link">browse</span></p>
+                    <small>PNG, JPG, BMP supported</small>
+                    <input type="file" id="cover-input" accept="image/*" hidden>
+                </div>
+                <canvas id="cover-canvas" class="preview-canvas hidden"></canvas>
+                <div class="image-info hidden" id="cover-info"></div>
+            </div>
+
+            <!-- Secret Data -->
+            <div class="card">
+                <div class="card-title">
+                    <span class="card-icon">🤫</span> Secret Data
+                </div>
+                <div class="type-selector">
+                    <button class="type-btn active" data-type="text">📝 Text</button>
+                    <button class="type-btn" data-type="image">🖼️ Image</button>
+                </div>
+
+                <div id="secret-text-section">
+                    <textarea id="secret-text" placeholder="Type your secret message here...&#10;&#10;This text will be invisibly hidden inside the cover image." rows="7"></textarea>
+                    <div class="char-count"><span id="char-count">0</span> characters · <span id="byte-count">0</span> bytes</div>
+                </div>
+
+                <div id="secret-image-section" class="hidden">
+                    <div class="upload-zone small" id="secret-upload-zone">
+                        <div class="upload-icon">🖼️</div>
+                        <p>Drop secret image here</p>
+                        <input type="file" id="secret-input" accept="image/*" hidden>
+                    </div>
+                    <canvas id="secret-canvas" class="preview-canvas hidden"></canvas>
+                    <div class="image-info hidden" id="secret-info"></div>
+                </div>
+            </div>
+
+            <!-- Settings -->
+            <div class="card">
+                <div class="card-title">
+                    <span class="card-icon">⚙️</span> Settings
+                </div>
+
+                <div class="setting-group">
+                    <label class="setting-label">Method</label>
+                    <div class="radio-group">
+                        <label class="radio-label">
+                            <input type="radio" name="method" value="lsb" checked>
+                            <span class="radio-text">
+                                <b>LSB</b> — Spatial Domain
+                                <small>Fast, high capacity</small>
+                            </span>
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" name="method" value="dct">
+                            <span class="radio-text">
+                                <b>DCT</b> — Frequency Domain
+                                <small>More robust, text only</small>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="setting-group" id="lsb-settings">
+                    <label class="setting-label">Bits Per Channel — <span id="bits-value" class="accent">1 bit</span></label>
+                    <input type="range" id="bits-slider" min="1" max="4" value="1" class="range-slider">
+                    <div class="range-labels">
+                        <span>Invisible</span>
+                        <span>1 — 2 — 3 — 4</span>
+                        <span>More space</span>
+                    </div>
+                </div>
+
+                <div class="capacity-box" id="capacity-box">
+                    <div class="cap-row">
+                        <span>Max Capacity</span>
+                        <span id="max-capacity" class="accent">—</span>
+                    </div>
+                    <div class="cap-row">
+                        <span>Data Size</span>
+                        <span id="data-size" class="accent">—</span>
+                    </div>
+                    <div class="cap-row">
+                        <span>Usage</span>
+                        <span id="cap-pct" class="accent">—</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+                    </div>
+                </div>
+
+                <button class="btn-primary" id="encode-btn" disabled>
+                    🔒 Encode &amp; Hide
+                </button>
+                <div class="status-msg hidden" id="encode-status"></div>
+            </div>
+        </div>
+
+        <!-- Result -->
+        <div class="card result-card hidden" id="encode-result">
+            <div class="card-title"><span class="card-icon">✅</span> Result</div>
+            <div class="result-trio">
+                <div class="result-item">
+                    <div class="result-label">Original</div>
+                    <canvas id="res-original-canvas" class="result-canvas"></canvas>
+                </div>
+                <div class="result-item">
+                    <div class="result-label">Stego Image <span class="badge">Hidden data inside</span></div>
+                    <canvas id="res-stego-canvas" class="result-canvas"></canvas>
+                    <button class="btn-secondary" id="download-btn">⬇ Download PNG</button>
+                </div>
+                <div class="result-item">
+                    <div class="result-label">Difference ×20 <span class="badge info">Amplified</span></div>
+                    <canvas id="res-diff-canvas" class="result-canvas"></canvas>
+                </div>
+            </div>
+            <div class="metrics-row" id="metrics-row"></div>
+            <div class="result-actions">
+                <button class="btn-outline" id="analyze-result-btn">📊 Analyze in Analyzer</button>
+                <button class="btn-outline" id="copy-to-decode-btn">🔓 Send to Decoder</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== DECODE TAB ===== -->
+    <div class="tab-panel" id="tab-decode">
+        <div class="two-col">
+
+            <div class="card">
+                <div class="card-title"><span class="card-icon">📂</span> Stego Image</div>
+                <div class="upload-zone" id="stego-upload-zone">
+                    <div class="upload-icon">🔍</div>
+                    <p>Drop stego image here or <span class="link">browse</span></p>
+                    <small>Upload image with hidden data</small>
+                    <input type="file" id="stego-input" accept="image/*" hidden>
+                </div>
+                <canvas id="stego-canvas" class="preview-canvas hidden"></canvas>
+                <div class="image-info hidden" id="stego-info"></div>
+
+                <div class="setting-group" style="margin-top:1.5rem">
+                    <label class="setting-label">Method Used During Encoding</label>
+                    <div class="radio-group">
+                        <label class="radio-label">
+                            <input type="radio" name="decode-method" value="lsb" checked>
+                            <span class="radio-text"><b>LSB</b></span>
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" name="decode-method" value="dct">
+                            <span class="radio-text"><b>DCT</b></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="setting-group" id="decode-lsb-settings">
+                    <label class="setting-label">Bits Per Channel — <span id="decode-bits-value" class="accent">1 bit</span></label>
+                    <input type="range" id="decode-bits-slider" min="1" max="4" value="1" class="range-slider">
+                </div>
+
+                <button class="btn-primary" id="decode-btn" disabled>🔓 Decode &amp; Extract</button>
+                <div class="status-msg hidden" id="decode-status"></div>
+            </div>
+
+            <div class="card">
+                <div class="card-title"><span class="card-icon">💬</span> Extracted Secret</div>
+                <div id="decode-placeholder" class="placeholder-box">
+                    <div style="font-size:3rem">🕵️</div>
+                    <p>Decoded content will appear here</p>
+                    <small>Upload a stego image and click Decode</small>
+                </div>
+                <div id="decode-result-text" class="hidden">
+                    <div class="decoded-text-box">
+                        <pre id="decoded-text-output"></pre>
+                    </div>
+                    <div class="decode-actions">
+                        <button class="btn-secondary" id="copy-decoded-btn">📋 Copy</button>
+                        <button class="btn-secondary" id="download-text-btn">⬇ Save as .txt</button>
+                    </div>
+                </div>
+                <div id="decode-result-image" class="hidden">
+                    <canvas id="decoded-img-canvas" class="preview-canvas"></canvas>
+                    <div class="decode-actions">
+                        <button class="btn-secondary" id="download-decoded-img-btn">⬇ Download Image</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== ANALYZE TAB ===== -->
+    <div class="tab-panel" id="tab-analyze">
+
+        <!-- Upload Row -->
+        <div class="card" style="margin-bottom:1.5rem">
+            <div class="card-title"><span class="card-icon">📂</span> Load Images for Analysis</div>
+            <div class="analyze-upload-row">
+                <div class="analyze-upload-item">
+                    <div class="upload-zone small" id="analyze-orig-zone">
+                        <div class="upload-icon">🖼️</div>
+                        <p>Original Image</p>
+                        <input type="file" id="analyze-orig-input" accept="image/*" hidden>
+                    </div>
+                    <canvas id="analyze-orig-canvas" class="thumb-canvas hidden"></canvas>
+                    <div class="image-info hidden" id="analyze-orig-info"></div>
+                </div>
+                <div class="analyze-upload-item">
+                    <div class="upload-zone small" id="analyze-stego-zone">
+                        <div class="upload-icon">🔍</div>
+                        <p>Stego Image</p>
+                        <input type="file" id="analyze-stego-input" accept="image/*" hidden>
+                    </div>
+                    <canvas id="analyze-stego-canvas" class="thumb-canvas hidden"></canvas>
+                    <div class="image-info hidden" id="analyze-stego-info"></div>
+                </div>
+                <div class="analyze-actions">
+                    <button class="btn-outline" id="use-encoded-btn">⚡ Use Last Encoded</button>
+                    <button class="btn-primary" id="run-analysis-btn" disabled>🔬 Run Analysis</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sub-tabs -->
+        <div class="sub-tabs">
+            <button class="sub-tab-btn active" data-atab="bitplane">🧱 Bit Planes</button>
+            <button class="sub-tab-btn" data-atab="histogram">📈 Histogram</button>
+            <button class="sub-tab-btn" data-atab="pixelinspect">🔍 Pixel Inspector</button>
+            <button class="sub-tab-btn" data-atab="comparison">↔ Slider Compare</button>
+        </div>
+
+        <!-- Bit Plane Panel -->
+        <div class="analysis-panel active" id="atab-bitplane">
+            <div class="card">
+                <div class="card-title"><span class="card-icon">🧱</span> Bit Plane Visualization</div>
+                <p class="description">
+                    An image has 8 bit planes (0 = LSB, 7 = MSB). Hidden data lives in plane 0–1.
+                    Notice how the LSB plane looks like <b>random noise</b> in the stego image.
+                </p>
+                <div class="bp-controls">
+                    <div class="bp-control-group">
+                        <label>Image:</label>
+                        <button class="chip active" data-bp-img="original">Original</button>
+                        <button class="chip" data-bp-img="stego">Stego</button>
+                        <button class="chip" data-bp-img="both">Both</button>
+                    </div>
+                    <div class="bp-control-group">
+                        <label>Channel:</label>
+                        <button class="chip active" data-bp-ch="R">Red</button>
+                        <button class="chip" data-bp-ch="G">Green</button>
+                        <button class="chip" data-bp-ch="B">Blue</button>
+                    </div>
+                </div>
+                <div class="bitplane-grid" id="bitplane-grid"></div>
+                <div class="bp-legend">
+                    <span class="legend-item"><span class="legend-dot lsb"></span>LSB (Plane 0–1): Hidden data zone</span>
+                    <span class="legend-item"><span class="legend-dot msb"></span>MSB (Plane 6–7): Image structure</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Histogram Panel -->
+        <div class="analysis-panel" id="atab-histogram">
+            <div class="card">
+                <div class="card-title"><span class="card-icon">📈</span> Histogram Comparison</div>
+                <p class="description">
+                    Pixel intensity distribution across 0–255. Good steganography causes <b>minimal histogram change</b>,
+                    making it hard to detect.
+                </p>
+                <div class="hist-controls">
+                    <label>Channel:</label>
+                    <label class="radio-label"><input type="radio" name="hist-ch" value="lum" checked><span>Luminance</span></label>
+                    <label class="radio-label"><input type="radio" name="hist-ch" value="r"><span style="color:#f87171">Red</span></label>
+                    <label class="radio-label"><input type="radio" name="hist-ch" value="g"><span style="color:#4ade80">Green</span></label>
+                    <label class="radio-label"><input type="radio" name="hist-ch" value="b"><span style="color:#60a5fa">Blue</span></label>
+                </div>
+                <div class="histogram-row">
+                    <div class="hist-item">
+                        <div class="hist-label">Original</div>
+                        <canvas id="hist-orig-canvas" width="380" height="180"></canvas>
+                    </div>
+                    <div class="hist-item">
+                        <div class="hist-label">Stego</div>
+                        <canvas id="hist-stego-canvas" width="380" height="180"></canvas>
+                    </div>
+                    <div class="hist-item">
+                        <div class="hist-label">Difference <span style="font-size:0.75rem;color:#888">(blue = increase, red = decrease)</span></div>
+                        <canvas id="hist-diff-canvas" width="380" height="180"></canvas>
+                    </div>
+                </div>
+                <div class="hist-stats" id="hist-stats"></div>
+            </div>
+        </div>
+
+        <!-- Pixel Inspector Panel -->
+        <div class="analysis-panel" id="atab-pixelinspect">
+            <div class="card">
+                <div class="card-title"><span class="card-icon">🔍</span> Pixel Inspector</div>
+                <p class="description">
+                    Hover over the image to inspect individual pixels. See exact RGB values and binary representation.
+                    The <b>modified LSBs</b> are highlighted in the stego column.
+                </p>
+                <div class="inspector-toggle">
+                    <button class="chip active" id="inspect-orig-btn">Inspect Original</button>
+                    <button class="chip" id="inspect-stego-btn">Inspect Stego</button>
+                </div>
+                <div class="inspector-layout">
+                    <div class="inspector-canvas-wrap">
+                        <canvas id="inspector-canvas"></canvas>
+                        <div id="inspector-tooltip" class="inspector-tooltip hidden">+</div>
+                    </div>
+                    <div class="inspector-panel">
+                        <div class="pixel-info-card">
+                            <div class="pixel-coord">Position: (<span id="px-x">—</span>, <span id="px-y">—</span>)</div>
+                            <div class="pixel-compare-row">
+                                <div class="pixel-col">
+                                    <div class="pixel-col-label">Original</div>
+                                    <div class="color-swatch" id="orig-swatch"></div>
+                                    <div class="rgb-display">
+                                        <span class="r-chip">R: <b id="orig-r">—</b></span>
+                                        <span class="g-chip">G: <b id="orig-g">—</b></span>
+                                        <span class="b-chip">B: <b id="orig-b">—</b></span>
+                                    </div>
+                                </div>
+                                <div class="pixel-arrow">→</div>
+                                <div class="pixel-col">
+                                    <div class="pixel-col-label">Stego</div>
+                                    <div class="color-swatch" id="stego-swatch"></div>
+                                    <div class="rgb-display">
+                                        <span class="r-chip">R: <b id="stego-r">—</b></span>
+                                        <span class="g-chip">G: <b id="stego-g">—</b></span>
+                                        <span class="b-chip">B: <b id="stego-b">—</b></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="bit-section">
+                                <div class="bit-header">Binary Representation <span class="bit-note">(red = changed bits)</span></div>
+                                <div id="bit-display"></div>
+                            </div>
+                        </div>
+                        <div class="zoom-panel">
+                            <div class="zoom-label">Zoomed View (11×11)</div>
+                            <canvas id="zoom-canvas" width="220" height="220"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Comparison Slider Panel -->
+        <div class="analysis-panel" id="atab-comparison">
+            <div class="card">
+                <div class="card-title"><span class="card-icon">↔</span> Before / After Comparison</div>
+                <p class="description">
+                    Drag the slider to compare original and stego images. They should look <b>visually identical</b>
+                    — that's the goal of steganography.
+                </p>
+                <div class="comparison-wrapper" id="comparison-wrapper">
+                    <div class="comparison-container" id="comparison-container">
+                        <canvas id="comp-canvas-orig" class="comp-canvas"></canvas>
+                        <div class="comp-overlay" id="comp-overlay">
+                            <canvas id="comp-canvas-stego" class="comp-canvas"></canvas>
+                        </div>
+                        <div class="comp-divider" id="comp-divider">
+                            <div class="comp-handle">⟺</div>
+                        </div>
+                        <div class="comp-label comp-label-left">ORIGINAL</div>
+                        <div class="comp-label comp-label-right">STEGO</div>
+                    </div>
+                </div>
+                <div class="psnr-box" id="psnr-box"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ===== STEGANALYSIS TAB ===== -->
+    <div class="tab-panel" id="tab-steganalysis">
+
+        <div class="card" style="margin-bottom:1.5rem">
+            <div class="card-title"><span class="card-icon">🔬</span> Steganalysis — Detect Hidden Data</div>
+            <p class="description">
+                Upload any image to statistically test whether it contains hidden data.
+                Uses <b>3 independent methods</b> — if 2 or more flag it, the image is likely stego.
+            </p>
+            <div class="two-col" style="gap:1.25rem">
+                <div>
+                    <div class="upload-zone" id="sa-upload-zone">
+                        <div class="upload-icon">🕵️</div>
+                        <p>Drop image to analyze or <span class="link">browse</span></p>
+                        <small>Works on any PNG/JPG — clean or stego</small>
+                        <input type="file" id="sa-input" accept="image/*" hidden>
+                    </div>
+                    <canvas id="sa-canvas" class="preview-canvas hidden"></canvas>
+                    <div class="image-info hidden" id="sa-info"></div>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:1rem;justify-content:center">
+                    <button class="btn-primary" id="sa-run-btn" disabled>🔬 Run Detection</button>
+                    <div class="sa-tip">
+                        <b>Try it:</b> encode a message using the Encode tab, download the stego image,
+                        then upload it here. All 3 tests should flag it as stego.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Verdict Banner -->
+        <div class="sa-verdict hidden" id="sa-verdict"></div>
+
+        <!-- Three test cards -->
+        <div class="three-col" id="sa-results" style="display:none">
+
+            <!-- Chi-Square -->
+            <div class="card sa-card">
+                <div class="card-title"><span class="card-icon">χ²</span> Chi-Square Attack</div>
+                <p class="description" style="font-size:0.82rem">
+                    In natural images, pixel pair values (0,1), (2,3)… have unequal frequencies.
+                    LSB embedding makes them converge to equal. High p-value → stego.
+                </p>
+                <div class="sa-meter-wrap">
+                    <div class="sa-meter-label">
+                        <span>p-value</span>
+                        <span id="sa-chi-pval" class="accent">—</span>
+                    </div>
+                    <div class="sa-meter-bar">
+                        <div class="sa-meter-fill" id="sa-chi-fill"></div>
+                    </div>
+                    <div class="sa-meter-labels">
+                        <span>Clean (0)</span><span>Stego (1)</span>
+                    </div>
+                </div>
+                <div class="sa-verdict-chip" id="sa-chi-verdict"></div>
+                <canvas id="sa-chi-canvas" width="340" height="160" style="width:100%;margin-top:1rem;border-radius:8px;border:1px solid var(--border)"></canvas>
+                <div class="sa-chi-note">Pair frequency chart — equal heights = stego</div>
+            </div>
+
+            <!-- LSB Entropy -->
+            <div class="card sa-card">
+                <div class="card-title"><span class="card-icon">H</span> LSB Entropy</div>
+                <p class="description" style="font-size:0.82rem">
+                    Shannon entropy of the LSB plane. Natural images have LOW entropy.
+                    Hidden data (random bits) causes HIGH entropy → closer to 1.0.
+                </p>
+                <div class="sa-entropy-grid" id="sa-entropy-grid"></div>
+                <canvas id="sa-entropy-canvas" width="340" height="160" style="width:100%;margin-top:1rem;border-radius:8px;border:1px solid var(--border)"></canvas>
+                <div class="sa-chi-note">LSB bit distribution per channel — 50/50 split = stego</div>
+            </div>
+
+            <!-- Noise Level -->
+            <div class="card sa-card">
+                <div class="card-title"><span class="card-icon">📉</span> Noise & RS Analysis</div>
+                <p class="description" style="font-size:0.82rem">
+                    Regular-Singular analysis measures pixel group regularity.
+                    Stego images shift the R/S ratio. Also shows the LSB plane visually.
+                </p>
+                <canvas id="sa-lsb-canvas" style="width:100%;border-radius:8px;border:1px solid var(--border);display:block;background:#0a0a16;margin-bottom:1rem"></canvas>
+                <div class="sa-rs-stats" id="sa-rs-stats"></div>
+                <div class="sa-chi-note">LSB plane — random noise pattern = hidden data present</div>
+            </div>
+
+        </div>
+
+        <!-- Pair distribution -->
+        <div class="card hidden" id="sa-pair-card" style="margin-top:1.25rem">
+            <div class="card-title"><span class="card-icon">📊</span> Pixel Value Pair Distribution</div>
+            <p class="description">
+                Each bar pair shows frequency of values (2k) vs (2k+1).
+                <b>Natural image:</b> pairs differ in height.
+                <b>Stego image:</b> pairs converge to similar heights (LSB randomised).
+            </p>
+            <canvas id="sa-pairs-canvas" width="900" height="200" style="width:100%;border-radius:8px;border:1px solid var(--border)"></canvas>
+        </div>
+
+    </div>
+
+    <!-- ===== ABOUT TAB ===== -->
+    <div class="tab-panel" id="tab-about">
+        <div class="about-grid">
+            <div class="card about-hero">
+                <div style="font-size:4rem;margin-bottom:1rem">🔐</div>
+                <h2>Steganography Studio</h2>
+                <p>An interactive system for hiding, extracting, and analyzing secret information within digital images using LSB and DCT steganography techniques.</p>
+                <blockquote>"Our system not only hides data but also visualizes how steganography works at pixel and frequency level, making it both practical and educational."</blockquote>
+            </div>
+
+            <div class="card">
+                <div class="card-title"><span class="card-icon">🎯</span> Aim</div>
+                <p>To develop an interactive system for <b>hiding and analyzing secret information</b> within digital images using steganography techniques — implementing both spatial domain (LSB) and frequency domain (DCT) methods.</p>
+            </div>
+
+            <div class="card">
+                <div class="card-title"><span class="card-icon">🔬</span> Techniques Used</div>
+                <ul class="feature-list">
+                    <li><b>LSB Steganography</b> — Replaces least significant bits of pixel values with secret data. 1–4 bits per channel supported.</li>
+                    <li><b>DCT Steganography</b> — Hides data in mid-frequency DCT coefficients of 8×8 pixel blocks (JPEG-like approach).</li>
+                    <li><b>Bit Plane Analysis</b> — Visualizes individual bit layers to show where data is hidden.</li>
+                    <li><b>Histogram Analysis</b> — Compares pixel distributions to assess detectability.</li>
+                    <li><b>PSNR/MSE Metrics</b> — Quantifies image quality degradation.</li>
+                </ul>
+            </div>
+
+            <div class="card">
+                <div class="card-title"><span class="card-icon">🌍</span> Applications</div>
+                <ul class="feature-list">
+                    <li>🔐 <b>Secure Communication</b> — Hidden messages bypass suspicion</li>
+                    <li>🛡️ <b>Military & Intelligence</b> — Covert data transmission</li>
+                    <li>📄 <b>Digital Watermarking</b> — Embed copyright information</li>
+                    <li>🏥 <b>Medical Data</b> — Embed patient info in medical images</li>
+                    <li>🕵️ <b>Cybersecurity & Forensics</b> — Steganalysis and detection</li>
+                    <li>📡 <b>Data Integrity</b> — Hidden signatures for authentication</li>
+                </ul>
+            </div>
+
+            <div class="card">
+                <div class="card-title"><span class="card-icon">📐</span> How LSB Works</div>
+                <div class="how-it-works">
+                    <div class="step">
+                        <div class="step-num">1</div>
+                        <div>Convert secret message to binary bits</div>
+                    </div>
+                    <div class="step">
+                        <div class="step-num">2</div>
+                        <div>For each pixel channel (R, G, B), replace the N least significant bits</div>
+                    </div>
+                    <div class="step">
+                        <div class="step-num">3</div>
+                        <div>Change is only ±1–15 out of 255 — invisible to human eye</div>
+                    </div>
+                    <div class="step">
+                        <div class="step-num">4</div>
+                        <div>Receiver extracts LSBs and reconstructs the message</div>
+                    </div>
+                </div>
+                <div class="binary-demo">
+                    <div>Original: <code>1101<span class="lsb-bit">1011</span></code> = 219</div>
+                    <div>Modified: <code>1101<span class="lsb-bit lsb-changed">1001</span></code> = 217 (hid bits "1001")</div>
+                    <div style="color:#888;font-size:0.85rem">Difference: only 2 — completely undetectable</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title"><span class="card-icon">📊</span> Quality Metrics</div>
+                <ul class="feature-list">
+                    <li><b>PSNR</b> (Peak Signal-to-Noise Ratio) — Higher = better quality. LSB 1-bit gives ~51 dB (excellent)</li>
+                    <li><b>MSE</b> (Mean Squared Error) — Lower = less distortion. Should be &lt;1 for 1-bit LSB</li>
+                    <li><b>Capacity</b> — 1-bit: W×H×3/8 bytes. 2-bit: double. 4-bit: 4× but visible</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+</main>
+
+<footer>
+    <div class="container footer-inner">
+        <div>
+            <strong>Steganography Studio</strong> — Digital Image Processing Project
+        </div>
+        <div class="footer-tags">
+            <span class="tag">LSB</span>
+            <span class="tag">DCT</span>
+            <span class="tag">Bit Planes</span>
+            <span class="tag">Histogram Analysis</span>
+            <span class="tag">Pixel Inspector</span>
+            <span class="tag">PSNR</span>
+        </div>
+    </div>
+</footer>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="js/lsb.js"></script>
+<script src="js/dct.js"></script>
+<script src="js/visualization.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
