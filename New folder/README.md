@@ -153,9 +153,3 @@ tools to demonstrate how and where data is hidden.
 
 ---
 
-## Viva One-Liner
-
-> *"Our system not only hides data but visualizes it at bit-plane and frequency
-> level — showing exactly where data is hidden, why it's undetectable, with
-> PSNR metrics proving quality, and a steganalysis module that detects
-> hidden data using chi-square and entropy tests."*
